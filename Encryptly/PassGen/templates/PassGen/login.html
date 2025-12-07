@@ -1,0 +1,42 @@
+{% extends "PassGen/base.html" %}
+
+{% block content %}
+<div class="container" style="display: flex; justify-content: center; align-items: center; min-height: 60vh;">
+    <div class="card" style="width: 100%; max-width: 400px; padding: 2.5rem;">
+        <h2 class="text-center" style="margin-bottom: 2rem;">Login</h2>
+
+        <form method="post">
+            {% csrf_token %}
+
+            {% for field in form %}
+            <div class="form-group">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                <div style="color: #fca5a5; font-size: 0.85rem; margin-top: 0.25rem;">
+                    {{ field.errors.0 }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            <button type="submit" class="btn btn-primary w-full mt-4">
+                Login <i class="fas fa-arrow-right"></i>
+            </button>
+        </form>
+
+        <p class="text-center mt-4">
+            Don't have an account? <a href="{% url 'register' %}" style="color: var(--primary);">Sign up</a>
+        </p>
+    </div>
+</div>
+
+<script>
+    // Style Django form inputs
+    document.querySelectorAll('input').forEach(input => {
+        if (!input.classList.contains('form-control')) {
+            input.classList.add('form-control');
+        }
+    });
+</script>
+{% endblock %}

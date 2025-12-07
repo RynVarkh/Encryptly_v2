@@ -1,0 +1,194 @@
+{% extends "PassGen/base.html" %}
+
+{% block content %}
+<div class="w-full max-w-md relative z-10">
+
+    <div class="text-center mb-10">
+        <h1 class="text-4xl md:text-5xl font-bold text-white mb-2 tracking-tight">Generate</h1>
+        <p class="text-gray-400">Secure credentials for the digital age.</p>
+    </div>
+
+    <!-- Main Card -->
+    <div class="glass-panel rounded-3xl p-1 p-8 md:p-10 relative overflow-hidden group">
+        <!-- Shine effect on hover -->
+        <div
+            class="absolute inset-0 bg-gradient-to-tr from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none">
+        </div>
+
+        <form id="genForm" class="space-y-6 relative z-10" autocomplete="off">
+            {% csrf_token %}
+
+            <!-- App Name Field -->
+            <div class="space-y-3">
+                <label class="text-xs font-bold uppercase tracking-widest text-indigo-300 ml-1">Name</label>
+                <div class="relative">
+                    <input type="text" id="appName" name="app_name_off" placeholder="Netflix" autocomplete="off"
+                        class="w-full bg-dark/50 border border-white/10 text-white text-lg rounded-2xl px-5 py-4 focus:outline-none focus:border-indigo-500/50 input-glow transition-all placeholder:text-gray-700">
+                    <div class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-600">
+                        <i class="fas fa-cube"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Username Field -->
+            <div class="space-y-3">
+                <label class="text-xs font-bold uppercase tracking-widest text-indigo-300 ml-1">Username / Email</label>
+                <div class="relative">
+                    <input type="text" id="username" name="username_off" placeholder="user@example.com"
+                        autocomplete="off"
+                        class="w-full bg-dark/50 border border-white/10 text-white text-lg rounded-2xl px-5 py-4 focus:outline-none focus:border-indigo-500/50 input-glow transition-all placeholder:text-gray-700">
+                    <div class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-600">
+                        <i class="fas fa-user"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Password Display -->
+            <div class="space-y-3">
+                <div class="flex justify-between items-end px-1">
+                    <label class="text-xs font-bold uppercase tracking-widest text-fuchsia-300">Password</label>
+                    <button type="button" id="refreshBtn"
+                        class="text-xs text-gray-500 hover:text-white transition-colors flex items-center gap-2 group/refresh">
+                        <i class="fas fa-sync-alt transition-transform group-hover/refresh:rotate-180 duration-500"></i>
+                        Regenerate
+                    </button>
+                </div>
+
+                <div class="relative">
+                    <input type="text" id="passwordDisplay" readonly value="••••••••••••••••"
+                        class="w-full bg-dark/80 border border-white/10 text-gray-500 text-xl font-mono rounded-2xl px-5 py-5 text-center focus:outline-none transition-all cursor-default select-all tracking-[0.2em] shadow-inner">
+                </div>
+            </div>
+
+            <!-- Main Action: Generate & Save -->
+            <div class="pt-2">
+                <button type="button" id="actionBtn"
+                    class="w-full py-5 rounded-2xl font-bold text-lg text-white bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-indigo-500/25 transition-all duration-300">
+                    Generate Password
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<script>
+    const appNameInput = document.getElementById('appName');
+    const usernameInput = document.getElementById('username');
+    const passwordDisplay = document.getElementById('passwordDisplay');
+    const actionBtn = document.getElementById('actionBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
+
+    let currentPassword = null;
+    let isSaving = false;
+
+    // Browser autocomplete hack: 
+    // Sometimes setting autocomplete="off" isn't enough.
+    // Randomizing name attributes can help, or adding hidden dummy inputs.
+    // We already added 'autocomplete=off' to form and inputs.
+
+    async function generate() {
+        try {
+            // Animate
+            const originalIcon = refreshBtn.querySelector('i');
+            originalIcon.classList.add('fa-spin');
+
+            const res = await fetch('{% url "generate" %}');
+            const data = await res.json();
+
+            // Render
+            currentPassword = data.password;
+            passwordDisplay.value = currentPassword;
+            passwordDisplay.classList.remove('text-gray-500', 'tracking-[0.2em]');
+            passwordDisplay.classList.add('text-white', 'text-glow', 'tracking-normal');
+
+            updateButtonState();
+
+            // Stop Animate
+            setTimeout(() => originalIcon.classList.remove('fa-spin'), 500);
+
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    async function save() {
+        const appName = appNameInput.value.trim();
+        const username = usernameInput.value.trim();
+
+        if (!appName || !currentPassword || isSaving) return;
+
+        isSaving = true;
+
+        // Loading State
+        const originalContent = actionBtn.innerHTML;
+        actionBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Saving...';
+        actionBtn.classList.add('opacity-75', 'cursor-not-allowed');
+
+        try {
+            const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+            const res = await fetch('{% url "save" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrftoken
+                },
+                body: JSON.stringify({
+                    app_name: appName,
+                    username: username,
+                    password: currentPassword
+                })
+            });
+
+            const data = await res.json();
+
+            if (data.status === 'success') {
+                actionBtn.innerHTML = '<i class="fas fa-check"></i> Saved to Vault';
+                actionBtn.classList.remove('from-indigo-600', 'via-purple-600', 'to-fuchsia-600');
+                actionBtn.classList.add('bg-emerald-500', 'hover:scale-100');
+
+                setTimeout(() => {
+                    window.location.href = '{% url "list" %}';
+                }, 1000);
+            } else {
+                alert(data.message);
+                resetBtn(originalContent);
+            }
+        } catch (e) {
+            alert('Error saving');
+            resetBtn(originalContent);
+        }
+    }
+
+    function resetBtn(content) {
+        actionBtn.innerHTML = content;
+        actionBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+        isSaving = false;
+    }
+
+    function updateButtonState() {
+        const hasApp = appNameInput.value.trim().length > 0;
+
+        if (!currentPassword) {
+            actionBtn.textContent = "Generate Password";
+            actionBtn.onclick = generate;
+            return;
+        }
+
+        if (hasApp) {
+            actionBtn.innerHTML = 'Save to Vault <i class="fas fa-arrow-right ml-2"></i>';
+            actionBtn.onclick = save;
+            actionBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        } else {
+            actionBtn.textContent = "Enter Name to Save";
+            actionBtn.onclick = () => appNameInput.focus();
+        }
+    }
+
+    // Init
+    actionBtn.onclick = generate; // Initial action
+    refreshBtn.onclick = generate;
+    appNameInput.addEventListener('input', updateButtonState);
+
+</script>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Encryptly{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'PassGen/img/favicon.svg' %}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        mono: ['Space Grotesk', 'monospace'],
+                    },
+                    colors: {
+                        dark: '#050510',
+                        card: '#0f0f1b',
+                        primary: '#6366f1',
+                        accent: '#d946ef',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #050510;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(217, 70, 239, 0.15) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        .glass-panel {
+            background: rgba(15, 15, 27, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .text-glow {
+            text-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
+        }
+
+        .input-glow:focus {
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.2);
+        }
+    </style>
+</head>
+
+<body class="text-gray-200 min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- Floating Navbar -->
+    <nav class="w-full fixed top-0 z-50 p-6">
+        <div class="max-w-7xl mx-auto flex justify-between items-center glass-panel rounded-full px-6 py-3">
+            <a href="{% url 'index' %}" class="text-xl font-bold tracking-tight flex items-center gap-2">
+                <i class="fas fa-cube text-indigo-500"></i>
+                <span
+                    class="bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-fuchsia-400">Encryptly</span>
+            </a>
+            <div class="flex gap-1">
+                <a href="{% url 'index' %}"
+                    class="px-5 py-2 rounded-full text-sm font-medium transition-all {% if request.resolver_match.url_name == 'index' %}bg-white/10 text-white{% else %}text-gray-400 hover:text-white hover:bg-white/5{% endif %}">
+                    Create
+                </a>
+                <a href="{% url 'list' %}"
+                    class="px-5 py-2 rounded-full text-sm font-medium transition-all {% if request.resolver_match.url_name == 'list' %}bg-white/10 text-white{% else %}text-gray-400 hover:text-white hover:bg-white/5{% endif %}">
+                    Vault
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Content Centered -->
+    <main class="flex-grow flex items-center justify-center p-6 relative">
+        <!-- Ambient Orbs -->
+        <div class="absolute top-1/3 left-1/4 w-96 h-96 bg-indigo-600/10 rounded-full blur-[100px] -z-10 animate-pulse">
+        </div>
+        <div class="absolute bottom-1/3 right-1/4 w-96 h-96 bg-fuchsia-600/10 rounded-full blur-[100px] -z-10 animate-pulse"
+            style="animation-delay: 2s;"></div>
+
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>
